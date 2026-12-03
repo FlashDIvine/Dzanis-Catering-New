@@ -10,16 +10,19 @@ import CaraPesan from '../components/organic/CaraPesan.astro';
 import Faq from '../components/organic/Faq.astro';
 import CtaBesar from '../components/organic/CtaBesar.astro';
 import Footer from '../components/organic/Footer.astro';
-import { generateFoodEstablishmentSchema, DEFAULT_SITE_URL } from '../utils/schema';
+import { generateFoodEstablishmentSchema, generateFaqSchema, DEFAULT_SITE_URL } from '../utils/schema';
 import { getMenuCatalog } from '../services/api/menuService';
 
 const menuKatalog = await getMenuCatalog();
-const schema = generateFoodEstablishmentSchema(DEFAULT_SITE_URL, menuKatalog);
+const schema = [
+  generateFoodEstablishmentSchema(DEFAULT_SITE_URL, menuKatalog),
+  generateFaqSchema(),
+];
 ---
 
 <BaseLayout
-  title="Dzanis Catering Majalengka | Jasa Katering & Prasmanan Ciayumajakuning"
-  description="Jasa catering & katering Majalengka terpercaya se-Ciayumajakuning. Sedia prasmanan segala acara, paket nasi box kantoran & syukuran, snack box, hingga tumpeng komplit."
+  title="Dzanis Catering Majalengka | Nasi Box, Prasmanan & Snack"
+  description="Jasa catering Majalengka & Ciayumajakuning bersertifikat Halal BPJPH & SLHS. Sedia nasi box mulai Rp20.000, prasmanan acara, snack box & tumpeng."
   schema={schema}
 >
   <Navbar />

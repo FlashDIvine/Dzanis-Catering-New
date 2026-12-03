@@ -101,8 +101,10 @@ const activePaket: Paket = {
   sideDishesSelectMax: hasRacikFeature ? (rawActivePaket.sideDishesSelectMax ?? Math.max(1, selectableSides.length)) : 0,
 };
 
-const pageTitle = `${formatNamaPaket(activePaket.nama)} | Dzanis Catering Majalengka`;
-const pageDescription = activePaket.deskripsiSingkat;
+const namaPaketBersih = formatNamaPaket(activePaket.nama);
+const hargaRingkas = activePaket.harga >= 1000 ? `${Math.round(activePaket.harga / 1000)}rb` : `Rp${activePaket.harga}`;
+const pageTitle = `Nasi Kotak ${namaPaketBersih} (${hargaRingkas}) | Dzanis Catering Majalengka`;
+const pageDescription = `Nasi kotak ${namaPaketBersih} Rp${activePaket.harga.toLocaleString('id-ID')}/box halal & higienis di Majalengka & Ciayumajakuning. ${activePaket.deskripsiSingkat}`;
 const productSchema = generateProductSchema(activePaket);
 const breadcrumbSchema = generateBreadcrumbSchema([
   { name: "Beranda", item: "/" },
@@ -128,6 +130,7 @@ const defaultSideDishes =
 <BaseLayout
   title={pageTitle}
   description={pageDescription}
+  image={activePaket.foto}
   schema={[productSchema, breadcrumbSchema]}
   useTransitions={true}
 >

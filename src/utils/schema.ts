@@ -6,9 +6,76 @@
 import { company, waPhoneNumber } from '../data/company.ts';
 import { DAFTAR_PAKET, type Paket, formatNamaPaket } from '../data/paket.ts';
 import { DAFTAR_LAYANAN_LAIN } from '../data/layananLain.ts';
-import { snackRingkasan } from '../data/snack.ts';
+import { snackRingkasan, MIN_BOX } from '../data/snack.ts';
+import { faqs, type Faq } from '../data/faq.ts';
 
 export const DEFAULT_SITE_URL = "https://dzaniscatering.web.id";
+
+function resolveAbsoluteUrl(pathOrUrl: string, site: string): string {
+  if (!pathOrUrl) return site;
+  if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
+    return pathOrUrl;
+  }
+  return `${site}${pathOrUrl.startsWith('/') ? '' : '/'}${pathOrUrl}`;
+}
+
+/**
+ * Estimasi batas atas ongkos kirim (IDR) untuk wilayah pengantaran Ciayumajakuning.
+ */
+export const MAX_SHIPPING_FEE_IDR = 100000;
+
+/**
+ * Menghasilkan rentang tanggal validitas harga Offer (validFrom & priceValidUntil)
+ * secara dinamis agar tidak cepat kedaluwarsa di Google Rich Results.
+ */
+export function getOfferValidityDates(referenceDate: Date = new Date()) {
+  const year = referenceDate.getFullYear();
+  return {
+    validFrom: `${year}-01-01`,
+    priceValidUntil: `${year + 1}-12-31`,
+  };
+}
+
+/**
+ * Menghasilkan metadata pengiriman (OfferShippingDetails) dan kebijakan pengembalian
+ * (MerchantReturnPolicy) sesuai pedoman Google Merchant Listing.
+ */
+function buildMerchantOfferPolicies() {
+  return {
+    shippingDetails: {
+      "@type": "OfferShippingDetails",
+      shippingRate: {
+        "@type": "MonetaryAmount",
+        maxValue: MAX_SHIPPING_FEE_IDR,
+        currency: "IDR",
+      },
+      shippingDestination: {
+        "@type": "DefinedRegion",
+        addressCountry: "ID",
+      },
+      deliveryTime: {
+        "@type": "ShippingDeliveryTime",
+        handlingTime: {
+          "@type": "QuantitativeValue",
+          minValue: 1,
+          maxValue: 3,
+          unitCode: "DAY",
+        },
+        transitTime: {
+          "@type": "QuantitativeValue",
+          minValue: 0,
+          maxValue: 1,
+          unitCode: "DAY",
+        },
+      },
+    },
+    hasMerchantReturnPolicy: {
+      "@type": "MerchantReturnPolicy",
+      applicableCountry: "ID",
+      returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+    },
+  };
+}
 
 /**
  * Menghasilkan JSON-LD schema WebSite sesuai standar Google Search Site Name.
@@ -43,6 +110,7 @@ export function generateFoodEstablishmentSchema(siteUrl: string = DEFAULT_SITE_U
   const cleanPhone = waPhoneNumber.replace(/\D/g, '');
   const formattedPhone = cleanPhone.startsWith('62') ? `+${cleanPhone}` : `+62${cleanPhone}`;
   const nasiKotakItems = menuItems !== undefined ? menuItems : DAFTAR_PAKET;
+  const { validFrom, priceValidUntil } = getOfferValidityDates();
 
   return {
     "@context": "https://schema.org",
@@ -50,7 +118,7 @@ export function generateFoodEstablishmentSchema(siteUrl: string = DEFAULT_SITE_U
     "@id": `${site}/#organization`,
     name: company.name,
     legalName: company.name,
-    description: "Dzanis Catering adalah penyedia jasa catering & katering terpercaya di Kabupaten Majalengka dan seluruh Ciayumajakuning (Cirebon, Indramayu, Kuningan). Melayani prasmanan kantor & acara, paket nasi box (nasi kotak), snack box custom, nasi tumpeng, hingga paket konsumsi syukuran dan harian dengan sajian higienis serta cita rasa khas masakan rumahan.",
+    description: "Dzanis Catering adalah penyedia jasa catering & katering terpercaya di Kabupaten Majalengka dan seluruh Ciayumajakuning (Cirebon, Indramayu, Kuningan) bersertifikat Halal BPJPH & SLHS Dinas Kesehatan Majalengka. Melayani prasmanan kantor & acara, paket nasi box (nasi kotak), snack box custom, nasi tumpeng, hingga paket konsumsi syukuran dan harian.",
     url: site,
     telephone: formattedPhone,
     priceRange: "Rp20.000 - Rp75.000",
@@ -192,14 +260,15 @@ export function generateFoodEstablishmentSchema(siteUrl: string = DEFAULT_SITE_U
             "@type": "MenuItem",
             name: formatNamaPaket(item.nama),
             description: item.deskripsiSingkat,
-            image: `${site}${item.foto}`,
+            image: resolveAbsoluteUrl(item.foto, site),
             url: `${site}/paket/${item.slug}/`,
             offers: {
               "@type": "Offer",
               price: item.harga,
               priceCurrency: "IDR",
               availability: "https://schema.org/InStock",
-              priceValidUntil: "2026-12-31",
+              validFrom,
+              priceValidUntil,
               eligibleQuantity: {
                 "@type": "QuantitativeValue",
                 minValue: item.minOrder,
@@ -225,6 +294,8 @@ export function generateFoodEstablishmentSchema(siteUrl: string = DEFAULT_SITE_U
                 price: snackRingkasan.hargaTermurah,
                 priceCurrency: "IDR",
                 availability: "https://schema.org/InStock",
+                validFrom,
+                priceValidUntil,
                 eligibleQuantity: {
                   "@type": "QuantitativeValue",
                   minValue: 20,
@@ -244,7 +315,7 @@ export function generateFoodEstablishmentSchema(siteUrl: string = DEFAULT_SITE_U
             "@type": "MenuItem",
             name: item.nama,
             description: `${item.deskripsi} Fasilitas: ${item.fasilitas.join(', ')}.`,
-            image: `${site}${item.foto}`
+            image: resolveAbsoluteUrl(item.foto, site)
           }))
         }
       ]
@@ -258,13 +329,14 @@ export function generateFoodEstablishmentSchema(siteUrl: string = DEFAULT_SITE_U
  */
 export function generateProductSchema(paket: Paket, siteUrl: string = DEFAULT_SITE_URL) {
   const site = siteUrl.replace(/\/$/, '');
+  const { validFrom, priceValidUntil } = getOfferValidityDates();
 
   return {
     "@context": "https://schema.org",
     "@type": "Product",
     "@id": `${site}/paket/${paket.slug}/#product`,
     name: `${formatNamaPaket(paket.nama)} — Dzanis Catering`,
-    image: [`${site}${paket.foto}`],
+    image: [resolveAbsoluteUrl(paket.foto, site)],
     description: paket.deskripsiLengkap || paket.deskripsiSingkat,
     sku: paket.id,
     brand: {
@@ -277,7 +349,8 @@ export function generateProductSchema(paket: Paket, siteUrl: string = DEFAULT_SI
       url: `${site}/paket/${paket.slug}/`,
       price: paket.harga,
       priceCurrency: "IDR",
-      priceValidUntil: "2026-12-31",
+      validFrom,
+      priceValidUntil,
       availability: "https://schema.org/InStock",
       itemCondition: "https://schema.org/NewCondition",
       eligibleQuantity: {
@@ -286,12 +359,82 @@ export function generateProductSchema(paket: Paket, siteUrl: string = DEFAULT_SI
         maxValue: paket.maxOrder || 500,
         unitText: "Box"
       },
+      ...buildMerchantOfferPolicies(),
       seller: {
         "@type": "Organization",
+        "@id": `${site}/#organization`,
         name: company.name,
         url: site
       }
     }
+  };
+}
+
+/**
+ * Menghasilkan JSON-LD schema Product khusus halaman Rakit Snack Box (/rakit-snack-box/).
+ */
+export function generateSnackBoxProductSchema(siteUrl: string = DEFAULT_SITE_URL) {
+  const site = siteUrl.replace(/\/$/, '');
+  const { validFrom, priceValidUntil } = getOfferValidityDates();
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "@id": `${site}/rakit-snack-box/#product`,
+    name: "Snack Box Custom — Dzanis Catering Majalengka",
+    image: [
+      `${site}/images/menu/snack-kue-sus.webp`,
+      `${site}/images/menu/snack-jajan-pasar.webp`,
+      `${site}/images/menu/snack-puding-buah.webp`,
+    ],
+    description: `Paket snack box custom halal & higienis di Majalengka & Ciayumajakuning dengan ${snackRingkasan.totalPilihan} pilihan kue basah, jajanan pasar, pastry, puding, dan menu asin.`,
+    sku: "snack-box-custom",
+    brand: {
+      "@type": "Brand",
+      name: company.name,
+    },
+    category: "Food & Catering",
+    offers: {
+      "@type": "Offer",
+      url: `${site}/rakit-snack-box/`,
+      price: snackRingkasan.hargaTermurah,
+      priceCurrency: "IDR",
+      validFrom,
+      priceValidUntil,
+      availability: "https://schema.org/InStock",
+      itemCondition: "https://schema.org/NewCondition",
+      eligibleQuantity: {
+        "@type": "QuantitativeValue",
+        minValue: MIN_BOX,
+        maxValue: 500,
+        unitText: "Box",
+      },
+      ...buildMerchantOfferPolicies(),
+      seller: {
+        "@type": "Organization",
+        "@id": `${site}/#organization`,
+        name: company.name,
+        url: site,
+      },
+    },
+  };
+}
+
+/**
+ * Menghasilkan JSON-LD schema FAQPage dari daftar pertanyaan umum.
+ */
+export function generateFaqSchema(items: Faq[] = faqs) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
   };
 }
 

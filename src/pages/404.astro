@@ -8,8 +8,9 @@ const publicApiUrl = import.meta.env.PUBLIC_API_URL || '';
 ---
 
 <BaseLayout
-  title="Memuat Menu... | Dzanis Catering"
+  title="Halaman Tidak Ditemukan | Dzanis Catering Majalengka"
   description="Layanan katering higienis dan lezat Dzanis Catering Majalengka."
+  noindex={true}
 >
   <Navbar />
 
@@ -76,7 +77,8 @@ const publicApiUrl = import.meta.env.PUBLIC_API_URL || '';
     const dynamicContent = document.getElementById('dynamic-package-content');
     const standard404 = document.getElementById('standard-404-view');
 
-    if (!isPackageRoute || !slug) {
+    const isTestSlug = slug.toLowerCase().includes('test');
+    if (!isPackageRoute || !slug || isTestSlug) {
       if (standard404) standard404.classList.remove('hidden');
       return;
     }
@@ -89,7 +91,23 @@ const publicApiUrl = import.meta.env.PUBLIC_API_URL || '';
       const hostname = window.location.hostname;
       const isLocal = hostname === 'localhost' || hostname === '127.0.0.1' || hostname.startsWith('192.168.') || hostname.startsWith('10.') || hostname.endsWith('.local');
       const defaultLocalApi = `${window.location.protocol}//${hostname || '127.0.0.1'}:8000`;
-      const rawApiUrl = queryApi || (isLocal ? defaultLocalApi : (publicApiUrl || 'https://dzaniez-back.ethiodeploy.app'));
+      let isAllowedQueryApi = false;
+      if (queryApi) {
+        try {
+          const qHost = new URL(queryApi.startsWith('http') ? queryApi : `http://${queryApi}`).hostname;
+          isAllowedQueryApi =
+            qHost === 'localhost' ||
+            qHost === '127.0.0.1' ||
+            qHost.startsWith('192.168.') ||
+            qHost.startsWith('10.') ||
+            qHost.endsWith('.local') ||
+            qHost.endsWith('.ethiodeploy.app') ||
+            qHost.endsWith('.ngrok-free.app') ||
+            qHost.endsWith('.ngrok.io') ||
+            qHost.endsWith('.ngrok.app');
+        } catch {}
+      }
+      const rawApiUrl = (queryApi && isAllowedQueryApi) ? queryApi : (isLocal ? defaultLocalApi : (publicApiUrl || 'https://dzaniez-back.ethiodeploy.app'));
       const apiUrl = (rawApiUrl && rawApiUrl.startsWith('http://') && !rawApiUrl.includes('localhost') && !rawApiUrl.includes('127.0.0.1'))
         ? rawApiUrl.replace(/^http:\/\//i, 'https://')
         : rawApiUrl;
@@ -109,7 +127,14 @@ const publicApiUrl = import.meta.env.PUBLIC_API_URL || '';
         ? data
         : (Array.isArray(data?.packages) ? data.packages : (Array.isArray(data?.data) ? data.data : []));
 
-      const pkg = packages.find((p) => p.slug === slug || p.id === slug || (p.name && p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug));
+      const pkg = packages.find((p) => {
+        const pSlug = String(p.slug || p.id || '').toLowerCase();
+        const pName = String(p.name || p.nama || '');
+        const isActive = p.is_active === undefined || Boolean(p.is_active);
+        const isTestPkg = pSlug.includes('test') || pName.toLowerCase().includes('test');
+        if (!isActive || isTestPkg) return false;
+        return p.slug === slug || p.id === slug || (pName && pName.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug);
+      });
 
       if (!pkg) {
         // Menu benar-benar tidak ada di database backend
@@ -118,32 +143,47 @@ const publicApiUrl = import.meta.env.PUBLIC_API_URL || '';
         return;
       }
 
+      const escapeHtml = (str) =>
+        String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
       // Format data paket
-      const rawNama = pkg.name || pkg.nama || 'Paket Katering';
-      const nama = rawNama.replace(/\s*\d+K$/i, '').trim();
+      const rawNama = String(pkg.name || pkg.nama || 'Paket Katering');
+      const namaPlain = rawNama.replace(/\s*\d+K$/i, '').trim();
+      const nama = escapeHtml(namaPlain);
       const harga = Number(pkg.price_per_pax || pkg.harga || 0);
       const minOrder = Number(pkg.min_pax || pkg.minOrder || 20);
       const minOrderWeekend = 40;
-      const deskripsi = pkg.description || pkg.deskripsiSingkat || 'Sajian lezat berkualitas dari dapur Dzanis Catering Majalengka.';
-      const badge = pkg.badge || (pkg.category ? pkg.category : 'Favorit');
+      const deskripsi = escapeHtml(pkg.description || pkg.deskripsiSingkat || 'Sajian lezat berkualitas dari dapur Dzanis Catering Majalengka.');
+      const rawBadge = pkg.badge || (pkg.category ? pkg.category : 'Favorit');
+      const badge = rawBadge ? escapeHtml(rawBadge) : '';
       
-      let rawImg = pkg.image || pkg.foto || '/images/menu/hero-nasi-kotak.jpg';
-      if (rawImg.startsWith('uploads/')) rawImg = '/' + rawImg;
-      if (rawImg.startsWith('/uploads/')) rawImg = `${apiUrl}${rawImg}`;
+      let rawImgCandidate = String(pkg.image || pkg.foto || '/images/menu/hero-nasi-kotak.webp').trim();
+      if (rawImgCandidate.startsWith('uploads/')) rawImgCandidate = '/' + rawImgCandidate;
+      if (rawImgCandidate.startsWith('/uploads/')) rawImgCandidate = `${apiUrl}${rawImgCandidate}`;
+      const isSafeImgProtocol = /^https?:\/\//i.test(rawImgCandidate) || rawImgCandidate.startsWith('/');
+      const rawImg = escapeHtml(isSafeImgProtocol ? rawImgCandidate : '/images/menu/hero-nasi-kotak.webp');
 
-      let items = [];
-      if (Array.isArray(pkg.items)) items = pkg.items;
+      let rawItems = [];
+      if (Array.isArray(pkg.items)) rawItems = pkg.items;
       else if (typeof pkg.items === 'string') {
-        try { items = JSON.parse(pkg.items); } catch { items = pkg.items.split(/[\n,]+/).map(s => s.trim()).filter(Boolean); }
+        try { rawItems = JSON.parse(pkg.items); } catch { rawItems = pkg.items.split(/[\n,]+/).map(s => s.trim()).filter(Boolean); }
       }
-      if (items.length === 0) items = ['Olahan Ayam Istimewa', 'Nasi Putih Pulen', 'Lauk Pendamping Pilihan', 'Sambal & Lalapan'];
-
+      if (!Array.isArray(rawItems) || rawItems.length === 0) rawItems = ['Olahan Ayam Istimewa', 'Nasi Putih Pulen', 'Lauk Pendamping Pilihan', 'Sambal & Lalapan'];
+      const itemsPlain = rawItems.map((it) => String(it ?? ''));
+      const items = itemsPlain.map((it) => escapeHtml(it));
 
       const hasRacikFeature = harga >= 25000;
-      const defaultMainMenu = items[0] || 'Menu Utama';
-      const defaultSideDishes = items.length > 1 ? items.slice(1) : ['Lauk Pendamping Pilihan'];
+      const defaultMainMenuPlain = itemsPlain[0] || 'Menu Utama';
+      const defaultSideDishesPlain = itemsPlain.length > 1 ? itemsPlain.slice(1) : ['Lauk Pendamping Pilihan'];
+      const defaultMainMenu = escapeHtml(defaultMainMenuPlain);
+      const defaultSideDishes = defaultSideDishesPlain.map((it) => escapeHtml(it));
 
-      document.title = `${nama} | Dzanis Catering`;
+      document.title = `${namaPlain} | Dzanis Catering`;
 
       if (dynamicLoading) dynamicLoading.classList.add('hidden');
       if (dynamicContent) {
@@ -483,7 +523,7 @@ const publicApiUrl = import.meta.env.PUBLIC_API_URL || '';
 
         // Interactive Racik & Calculator Logic
         let orderMode = 'default';
-        let selectedSides = [...defaultSideDishes];
+        let selectedSides = [...defaultSideDishesPlain];
 
         const btnDefault = document.getElementById('btn-order-default');
         const btnCustom = document.getElementById('btn-order-custom');
@@ -532,7 +572,7 @@ const publicApiUrl = import.meta.env.PUBLIC_API_URL || '';
               const checked = Array.from(checkboxes).filter(c => c.checked).map(c => c.value);
               selectedSides = checked;
               if (sideCountEl) sideCountEl.textContent = `${checked.length} pilihan`;
-              if (summaryTextEl) summaryTextEl.textContent = `${defaultMainMenu} + ${checked.join(', ') || '(Belum memilih lauk)'}`;
+              if (summaryTextEl) summaryTextEl.textContent = `${defaultMainMenuPlain} + ${checked.join(', ') || '(Belum memilih lauk)'}`;
               updateDynamicOrder();
             };
           });
@@ -558,13 +598,13 @@ const publicApiUrl = import.meta.env.PUBLIC_API_URL || '';
           let menuText = '';
           if (hasRacikFeature) {
             if (orderMode === 'default') {
-              menuText = `\n*Pilihan Menu:* Paket Default Rekomendasi\n• Menu Utama: ${defaultMainMenu}\n• Lauk Pendamping: ${defaultSideDishes.join(', ')}`;
+              menuText = `\n*Pilihan Menu:* Paket Default Rekomendasi\n• Menu Utama: ${defaultMainMenuPlain}\n• Lauk Pendamping: ${defaultSideDishesPlain.join(', ')}`;
             } else {
-              menuText = `\n*Pilihan Menu:* Racik Menu Sendiri\n• Menu Utama: ${defaultMainMenu}\n• Lauk Pendamping Pilihan: ${selectedSides.join(', ') || defaultSideDishes.join(', ')}`;
+              menuText = `\n*Pilihan Menu:* Racik Menu Sendiri\n• Menu Utama: ${defaultMainMenuPlain}\n• Lauk Pendamping Pilihan: ${selectedSides.join(', ') || defaultSideDishesPlain.join(', ')}`;
             }
           }
 
-          const text = `Halo Dzanis Catering, saya ingin memesan:\n\n*Paket:* ${nama}\n*Harga:* Rp ${harga.toLocaleString('id-ID')} / porsi\n*Jumlah Porsi:* ${qty} box${menuText}\n*Total Estimasi:* Rp ${total.toLocaleString('id-ID')}\n*Tanggal Acara:* ${tgl}\n\nMohon informasi ketersediaan tanggal dan konfirmasi pesanannya. Terima kasih!`;
+          const text = `Halo Dzanis Catering, saya ingin memesan:\n\n*Paket:* ${namaPlain}\n*Harga:* Rp ${harga.toLocaleString('id-ID')} / porsi\n*Jumlah Porsi:* ${qty} box${menuText}\n*Total Estimasi:* Rp ${total.toLocaleString('id-ID')}\n*Tanggal Acara:* ${tgl}\n\nMohon informasi ketersediaan tanggal dan konfirmasi pesanannya. Terima kasih!`;
           btnWa.href = `https://wa.me/${waPhoneNumber}?text=${encodeURIComponent(text)}`;
         }
 

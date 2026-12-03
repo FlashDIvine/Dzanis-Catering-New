@@ -4,19 +4,24 @@ import Navbar from '../components/organic/Navbar.astro';
 import RakitSnackBox from '../components/organic/RakitSnackBox.astro';
 import Footer from '../components/organic/Footer.astro';
 import { snackRingkasan, formatRupiah } from '../data/snack';
-import { generateBreadcrumbSchema } from '../utils/schema';
+import { generateBreadcrumbSchema, generateSnackBoxProductSchema } from '../utils/schema';
 
-const title = "Rakit Snack Box Sendiri — Dzanis Catering Majalengka";
-const description = `Susun sendiri isi snack box dari ${snackRingkasan.totalPilihan} pilihan jajanan mulai ${formatRupiah(snackRingkasan.hargaTermurah)}. Harga box langsung terhitung transparan, pesanan dikirim lewat WhatsApp.`;
+const title = "Snack Box Majalengka | Rakit Isi Sendiri — Dzanis Catering";
+const description = `Pesan snack box Majalengka & Ciayumajakuning halal: susun ${snackRingkasan.totalPilihan} pilihan jajanan mulai ${formatRupiah(snackRingkasan.hargaTermurah)}, hitung harga otomatis & pesan via WhatsApp.`;
 
+const snackProductSchema = generateSnackBoxProductSchema();
 const breadcrumbSchema = generateBreadcrumbSchema([
   { name: "Beranda", item: "/" },
-  { name: "Snack Box", item: "/#snack" },
   { name: "Rakit Snack Box", item: "/rakit-snack-box/" },
 ]);
 ---
 
-<BaseLayout title={title} description={description} schema={breadcrumbSchema}>
+<BaseLayout
+  title={title}
+  description={description}
+  image="/images/menu/snack-kue-sus.webp"
+  schema={[snackProductSchema, breadcrumbSchema]}
+>
   <Navbar />
   <main id="konten" class="w-full max-w-full min-w-0 flex-1 overflow-x-clip pb-36 sm:pb-28 lg:pb-16">
     <!-- Breadcrumb Navigation -->

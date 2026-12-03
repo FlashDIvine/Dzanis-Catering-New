@@ -64,8 +64,18 @@ test('Real headless Chrome: Certificate modal click, focus, filtering, and copy 
               id: 2,
               method: 'Runtime.evaluate',
               params: {
+                awaitPromise: true,
                 expression: `
-                (() => {
+                (async () => {
+                  for (let i = 0; i < 50; i++) {
+                    if (
+                      document.readyState === 'complete' &&
+                      document.getElementById('cert-lightbox-modal') &&
+                      typeof window.openCertLightbox === 'function'
+                    ) break;
+                    await new Promise((r) => setTimeout(r, 100));
+                  }
+                  await new Promise((r) => setTimeout(r, 200));
                   const modal = document.getElementById('cert-lightbox-modal');
                   const firstCard = document.querySelector('.cert-card');
                   const copyNumber = document.querySelector('[data-copy-number]');

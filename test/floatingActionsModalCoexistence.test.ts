@@ -123,6 +123,15 @@ test('Floating WA Suppression in Real Headless Chrome (Mobile Viewport 375x812 -
                 awaitPromise: true,
                 expression: `
                 (async () => {
+                  for (let i = 0; i < 50; i++) {
+                    if (
+                      document.readyState === 'complete' &&
+                      document.getElementById('cert-lightbox-modal') &&
+                      typeof window.openCertLightbox === 'function'
+                    ) break;
+                    await new Promise((r) => setTimeout(r, 100));
+                  }
+                  await new Promise((r) => setTimeout(r, 200));
                   const floatingWa = document.getElementById('floating-whatsapp-btn');
                   const modal = document.getElementById('cert-lightbox-modal');
                   const firstCard = document.querySelector('.cert-card');

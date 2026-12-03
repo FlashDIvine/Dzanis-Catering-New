@@ -8,7 +8,11 @@ export default defineConfig({
   site: "https://dzaniscatering.web.id",
   integrations: [
     sitemap({
-      filter: (page) => !page.endsWith('/paket/') && !page.includes('/testing-menu'),
+      filter: (page) =>
+        !page.endsWith('/paket/') &&
+        !page.endsWith('/404') &&
+        !page.endsWith('/404/') &&
+        !/\/paket\/[^/]*test/i.test(page),
     }),
   ],
   server: {

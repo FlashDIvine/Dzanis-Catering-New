@@ -119,8 +119,7 @@ const menuKatalog = await getMenuCatalog();
               <img
                 src={foto}
                 alt={fotoAlt}
-                loading={idx === 0 ? "eager" : "lazy"}
-                fetchpriority={idx === 0 ? "high" : undefined}
+                loading="lazy"
                 width="600"
                 height="450"
                 decoding="async"
@@ -798,7 +797,8 @@ const menuKatalog = await getMenuCatalog();
           const isCatering = !String(p.category || '').toLowerCase().includes('snack');
           const isActive = p.is_active === undefined || Boolean(p.is_active);
           const s = p.slug || p.id || '';
-          if (!isCatering || !isActive) return false;
+          const isTest = String(s).toLowerCase().includes('test') || String(p.name || p.nama || '').toLowerCase().includes('test');
+          if (!isCatering || !isActive || isTest) return false;
           if (wlSet) return wlSet.has(s) || (p.id && wlSet.has(p.id));
           return true;
         });
@@ -812,7 +812,16 @@ const menuKatalog = await getMenuCatalog();
       if (queryApi) {
         try {
           const qHost = new URL(queryApi.startsWith('http') ? queryApi : `http://${queryApi}`).hostname;
-          isAllowedQueryApi = qHost === 'localhost' || qHost === '127.0.0.1' || qHost.startsWith('192.168.') || qHost.endsWith('.ethiodeploy.app') || qHost.includes('ngrok');
+          isAllowedQueryApi =
+            qHost === 'localhost' ||
+            qHost === '127.0.0.1' ||
+            qHost.startsWith('192.168.') ||
+            qHost.startsWith('10.') ||
+            qHost.endsWith('.local') ||
+            qHost.endsWith('.ethiodeploy.app') ||
+            qHost.endsWith('.ngrok-free.app') ||
+            qHost.endsWith('.ngrok.io') ||
+            qHost.endsWith('.ngrok.app');
         } catch {}
       }
       const rawApiUrl = (queryApi && isAllowedQueryApi) ? queryApi : (isLocal ? defaultLocalApi : (publicApiUrl || 'https://dzaniez-back.ethiodeploy.app'));

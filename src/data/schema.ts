@@ -9,6 +9,8 @@ export {
   webSiteSchema,
   generateFoodEstablishmentSchema,
   generateProductSchema,
+  generateSnackBoxProductSchema,
+  generateFaqSchema,
   generateBreadcrumbSchema,
   type BreadcrumbItem,
 } from '../utils/schema';

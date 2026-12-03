@@ -14,6 +14,7 @@ interface Props {
   useTransitions?: boolean;
   image?: string;
   canonicalUrl?: string;
+  noindex?: boolean;
 }
 
 const {
@@ -21,12 +22,14 @@ const {
   description = company.description,
   schema,
   useTransitions = true,
-  image = "/images/menu/hero-nasi-kotak.jpg",
+  image = "/images/menu/hero-nasi-kotak.webp",
   canonicalUrl,
+  noindex = false,
 } = Astro.props;
 
 const activeContact = await getBuildActiveContact();
-const enableLiveSync = import.meta.env.PUBLIC_ENABLE_LIVE_BACKEND_SYNC === "true";
+const enableLiveSync =
+  import.meta.env.PUBLIC_ENABLE_LIVE_BACKEND_SYNC === "true";
 
 const siteUrl = Astro.site
   ? Astro.site.toString().replace(/\/$/, "")
@@ -74,7 +77,11 @@ const shouldRenderWebSiteSchema = isHomePage && !hasWebSiteSchema;
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={currentUrl} />
+    {noindex ? (
+      <meta name="robots" content="noindex, nofollow" />
+    ) : (
+      <link rel="canonical" href={currentUrl} />
+    )}
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -84,6 +91,7 @@ const shouldRenderWebSiteSchema = isHomePage && !hasWebSiteSchema;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:alt" content={title} />
 
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -91,11 +99,14 @@ const shouldRenderWebSiteSchema = isHomePage && !hasWebSiteSchema;
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={title} />
     {useTransitions && <ClientRouter />}
 
     <!-- Feature Flag: Client-Side Backend Live Sync (Default: false / Zero-Wake) -->
     <script is:inline define:vars={{ enableLiveSync }}>
-      window.__PUBLIC_ENABLE_LIVE_BACKEND_SYNC = enableLiveSync ? "true" : "false";
+      window.__PUBLIC_ENABLE_LIVE_BACKEND_SYNC = enableLiveSync
+        ? "true"
+        : "false";
     </script>
 
     <!-- Network Optimization: Preconnect & Preload API Backend (Hanya saat Live Sync Aktif) -->
@@ -139,8 +150,12 @@ const shouldRenderWebSiteSchema = isHomePage && !hasWebSiteSchema;
                     qHost === "localhost" ||
                     qHost === "127.0.0.1" ||
                     qHost.indexOf("192.168.") === 0 ||
+                    qHost.indexOf("10.") === 0 ||
+                    qHost.slice(-6) === ".local" ||
                     qHost.slice(-16) === ".ethiodeploy.app" ||
-                    qHost.indexOf("ngrok") !== -1;
+                    qHost.slice(-15) === ".ngrok-free.app" ||
+                    qHost.slice(-9) === ".ngrok.io" ||
+                    qHost.slice(-10) === ".ngrok.app";
                 } catch (e) {}
               }
               var api =

@@ -63,7 +63,7 @@ export const company: Company = {
   mark: "/images/brand/dzanis-mark.png",
   tagline: "Jasa Catering Majalengka & Katering Ciayumajakuning",
   description:
-    "Jasa catering & katering Majalengka terpercaya se-Ciayumajakuning. Sedia prasmanan segala acara, paket nasi box kantoran & syukuran, snack box, hingga tumpeng komplit.",
+    "Jasa catering Majalengka & Ciayumajakuning bersertifikat Halal BPJPH & SLHS. Sedia nasi box mulai Rp20.000, prasmanan acara, snack box & tumpeng.",
 
   /**
    * Nomor kontak WhatsApp sekunder khusus untuk konsultasi menu dan porsi custom,
